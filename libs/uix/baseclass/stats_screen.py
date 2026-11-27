@@ -22,6 +22,10 @@ class StatsScreen(Screen):
         self.filter_mode = mode
         self.apply_filter()
 
+    def set_group_payroll(self, grouped):
+        if hasattr(self, "ids") and "monthly_chart" in self.ids:
+            self.ids.monthly_chart.set_group_payroll(grouped)
+
     def apply_filter(self):
 
         if not hasattr(self, "ids") or "monthly_chart" not in self.ids:
