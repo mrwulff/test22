@@ -17,14 +17,17 @@ class MonthlyShowsChart(BaseChart):
     def __init__(self, **kwargs):
         self.months = list(self.MONTHS)
         self.values = [0] * 12
+        self.group_payroll = True
         super().__init__(**kwargs)
+        # Reuse the database connection created by Demo3App.build().
+        self.refresh()
 
-        # The database is created once by Demo3App.build().
-        # Reuse that connection; don't open a second SQLite connection.
+    def set_group_payroll(self, grouped):
+        self.group_payroll = bool(grouped)
         self.refresh()
 
     def refresh(self):
-        """Load show counts for the currently selected period."""
+        """Combine historical payroll work with future scheduled shows."""
         app = App.get_running_app()
         db = getattr(app, "db", None)
 
@@ -38,13 +41,7 @@ class MonthlyShowsChart(BaseChart):
 
         if period_type == "year":
             year = int(self.period.get("year", datetime.now().year))
-            start = f"{year:04d}-01"
-            end = f"{year:04d}-12"
-            month_keys = [
-                f"{year:04d}-{month:02d}"
-                for month in range(1, 13)
-            ]
-
+            month_keys = [f"{year:04d}-{month:02d}" for month in range(1, 13)]
         elif period_type == "range":
             try:
                 start_date = datetime.strptime(
@@ -65,8 +62,6 @@ class MonthlyShowsChart(BaseChart):
                 super().refresh()
                 return
 
-            start = start_date.strftime("%Y-%m")
-            end = end_date.strftime("%Y-%m")
             month_keys = []
             year, month = start_date.year, start_date.month
             while (year, month) <= (end_date.year, end_date.month):
@@ -75,63 +70,83 @@ class MonthlyShowsChart(BaseChart):
                 if month == 13:
                     month = 1
                     year += 1
-
-        else:  # all time
-            start = None
-            end = None
+        else:
             month_keys = None
 
-        # Stored show dates are MM/DD/YYYY (see RhinoDatabase).
-        # Count distinct show IDs so a show is counted once.
-        sql = """
-            SELECT
-                substr(date, 7, 4) || '-' ||
-                printf('%02d', CAST(substr(date, 1, 2) AS INTEGER))
-                    AS month_key,
-                COUNT(DISTINCT id) AS show_count
-            FROM shows
-            WHERE
-                date IS NOT NULL
-                AND date GLOB '[0-1][0-9]/[0-3][0-9]/[1-2][0-9][0-9][0-9]'
-                AND COALESCE(cancelled, 0) = 0
-        """
-        params = []
+        # Payroll time_in is stored as MM/DD/YYYY ... . Convert it to an
+        # ISO date for reliable comparisons and month grouping.
+        payroll_date = (
+            "substr(time_in, 7, 4) || '-' || "
+            "substr(time_in, 1, 2) || '-' || "
+            "substr(time_in, 4, 2)"
+        )
+        payroll_month = (
+            "substr(time_in, 7, 4) || '-' || "
+            "substr(time_in, 1, 2)"
+        )
 
-        if period_type in ("year", "range"):
-            sql += """
-                AND (
+        if self.group_payroll:
+            payroll_count = (
+                "COUNT(DISTINCT " + payroll_date +
+                " || '|' || COALESCE(job_number, ''))"
+            )
+        else:
+            payroll_count = "COUNT(id)"
+
+        sql = f"""
+            SELECT month_key, SUM(item_count) AS show_count
+            FROM (
+                SELECT
+                    {payroll_month} AS month_key,
+                    {payroll_count} AS item_count
+                FROM payroll_items
+                WHERE time_in IS NOT NULL
+                    AND date({payroll_date}) < date('now', 'localtime')
+                GROUP BY month_key
+
+                UNION ALL
+
+                SELECT
                     substr(date, 7, 4) || '-' ||
                     printf('%02d', CAST(substr(date, 1, 2) AS INTEGER))
-                ) BETWEEN ? AND ?
-            """
-            params.extend((start, end))
+                        AS month_key,
+                    COUNT(DISTINCT id) AS item_count
+                FROM shows
+                WHERE date IS NOT NULL
+                    AND date(
+                        substr(date, 7, 4) || '-' ||
+                        substr(date, 1, 2) || '-' ||
+                        substr(date, 4, 2)
+                    ) >= date('now', 'localtime')
+                    AND COALESCE(cancelled, 0) = 0
+                GROUP BY month_key
+            )
+            WHERE month_key IS NOT NULL
+            GROUP BY month_key
+            ORDER BY month_key
+        """
 
-        sql += " GROUP BY month_key ORDER BY month_key"
-
-        rows = db.db.execute(sql, params).fetchall()
+        rows = db.db.execute(sql).fetchall()
         counts = {
-            row["month_key"]: int(row["show_count"])
+            row["month_key"]: int(row["show_count"] or 0)
             for row in rows
             if row["month_key"]
         }
 
+        keys = month_keys if month_keys is not None else sorted(counts)
+
         if period_type == "year":
             self.months = list(self.MONTHS)
-            self.values = [
-                counts.get(key, 0) for key in month_keys
-            ]
         else:
             self.months = [
                 datetime.strptime(key, "%Y-%m").strftime("%b %y")
-                for key in (month_keys if month_keys is not None else sorted(counts))
+                for key in keys
             ]
-            keys = month_keys if month_keys is not None else sorted(counts)
-            self.values = [counts.get(key, 0) for key in keys]
 
+        self.values = [counts.get(key, 0) for key in keys]
         super().refresh()
 
     def draw_chart(self, ax):
-
         bars = ax.bar(
             self.months,
             self.values,
@@ -149,12 +164,7 @@ class MonthlyShowsChart(BaseChart):
             loc="left",
             pad=18,
         )
-
-        ax.set_ylabel(
-            "Shows",
-            color="#A0A3B8",
-        )
-
+        ax.set_ylabel("Shows", color="#A0A3B8")
         ax.yaxis.set_major_locator(MaxNLocator(integer=True))
 
         if any(self.values):
@@ -170,13 +180,7 @@ class MonthlyShowsChart(BaseChart):
             length=0,
             labelrotation=35 if len(self.months) > 12 else 0,
         )
-
-        ax.grid(
-            axis="y",
-            color="#343747",
-            linewidth=0.8,
-            zorder=0,
-        )
+        ax.grid(axis="y", color="#343747", linewidth=0.8, zorder=0)
         ax.grid(axis="x", visible=False)
 
         for spine in ax.spines.values():
@@ -190,6 +194,3 @@ class MonthlyShowsChart(BaseChart):
                 color="#A0A3B8",
                 fontsize=11,
             )
-
-
-#lol
