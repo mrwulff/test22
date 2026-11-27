@@ -1,419 +1,107 @@
-<StatsScreen>:
-    name: "stats"
 
+#:import dp kivy.metrics.dp
+#:import MonthlyShowsChart libs.uix.widgets.stats.monthly_shows.MonthlyShowsChart
+
+<StatsScreen>:
     BoxLayout:
         orientation: "vertical"
+        spacing: dp(12)
+        padding: dp(14)
 
+        # Period filters
+        BoxLayout:
+            size_hint_y: None
+            height: dp(44)
+            spacing: dp(6)
 
+            ToggleButton:
+                text: "Year"
+                group: "stats_period"
+                state: "down"
+                background_normal: ""
+                background_down: ""
+                background_color: (0.38, 0.37, 0.72, 1) if self.state == "down" else (0.17, 0.18, 0.23, 1)
+                color: (1, 1, 1, 1)
+                on_state:
+                    if self.state == "down": root.set_filter_mode("year")
 
+            ToggleButton:
+                text: "All Time"
+                group: "stats_period"
+                background_normal: ""
+                background_down: ""
+                background_color: (0.38, 0.37, 0.72, 1) if self.state == "down" else (0.17, 0.18, 0.23, 1)
+                color: (1, 1, 1, 1)
+                on_state:
+                    if self.state == "down": root.set_filter_mode("all")
+
+            ToggleButton:
+                text: "Range"
+                group: "stats_period"
+                background_normal: ""
+                background_down: ""
+                background_color: (0.38, 0.37, 0.72, 1) if self.state == "down" else (0.17, 0.18, 0.23, 1)
+                color: (1, 1, 1, 1)
+                on_state:
+                    if self.state == "down": root.set_filter_mode("custom")
+
+        # Year selector
+        Spinner:
+            id: year_spinner
+            text: "2026"
+            values: [str(y) for y in range(2026, 2019, -1)]
+            size_hint_y: None
+            height: dp(42)
+            background_normal: ""
+            background_color: (0.17, 0.18, 0.23, 1)
+            color: (1, 1, 1, 1)
+            on_text: root.apply_filter() if root.filter_mode == "year" else None
+
+        # Custom date range
+        BoxLayout:
+            id: custom_dates
+            size_hint_y: None
+            height: dp(44) if root.filter_mode == "custom" else 0
+            opacity: 1 if root.filter_mode == "custom" else 0
+            disabled: root.filter_mode != "custom"
+            spacing: dp(6)
+
+            TextInput:
+                id: start_date
+                hint_text: "Start YYYY-MM-DD"
+                multiline: False
+                size_hint_x: 1
+                background_color: (0.17, 0.18, 0.23, 1)
+                foreground_color: (1, 1, 1, 1)
+                hint_text_color: (0.6, 0.6, 0.65, 1)
+
+            TextInput:
+                id: end_date
+                hint_text: "End YYYY-MM-DD"
+                multiline: False
+                size_hint_x: 1
+                background_color: (0.17, 0.18, 0.23, 1)
+                foreground_color: (1, 1, 1, 1)
+                hint_text_color: (0.6, 0.6, 0.65, 1)
+
+            Button:
+                text: "Apply"
+                size_hint_x: None
+                width: dp(65)
+                on_release: root.apply_filter()
+
+        # Charts
         ScrollView:
             do_scroll_x: False
+            bar_width: dp(3)
 
-            MDBoxLayout:
+            BoxLayout:
                 orientation: "vertical"
-                adaptive_height: True
-                spacing: dp(18)
-                padding: dp(16), dp(12), dp(16), dp(24)
+                size_hint_y: None
+                height: self.minimum_height
+                spacing: dp(14)
 
-                # -------------------------------------------------
-                # ACCOUNT
-                # -------------------------------------------------
-
-                MDLabel:
-                    text: "ACCOUNT"
-                    font_size: "13sp"
-                    bold: True
-                    theme_text_color: "Secondary"
+                MonthlyShowsChart:
+                    id: monthly_chart
                     size_hint_y: None
-                    height: dp(28)
-                    padding_x: dp(4)
-
-                MDCard:
-                    style: "outlined"
-                    radius: [16, 16, 16, 16]
-                    adaptive_height: True
-
-                    MDList:
-                        spacing: 0
-
-                        MDListItem:
-                            on_release: app.new_login()
-
-                            MDListItemLeadingIcon:
-                                icon: "key"
-
-                            MDListItemHeadlineText:
-                                text: "Rhino Login"
-
-                        MDListItem:
-                            on_release: app.paystub()
-
-                            MDListItemLeadingIcon:
-                                icon: "money-check"
-
-                            MDListItemHeadlineText:
-                                text: "Paystub"
-
-                # -------------------------------------------------
-                # DATA
-                # -------------------------------------------------
-
-                MDLabel:
-                    text: "DATA"
-                    font_size: "13sp"
-                    bold: True
-                    theme_text_color: "Secondary"
-                    size_hint_y: None
-                    height: dp(28)
-                    padding_x: dp(4)
-
-                MDCard:
-                    style: "outlined"
-                    radius: [16, 16, 16, 16]
-                    adaptive_height: True
-
-                    MDList:
-                        spacing: 0
-
-                        MDListItem:
-                            on_release: app.dlpp()
-
-                            MDListItemLeadingIcon:
-                                icon: "cloud-download"
-
-                            MDListItemHeadlineText:
-                                text: "Download New Paystubs"
-
-                        MDListItem:
-                            on_release: app.stats()
-
-                            MDListItemLeadingIcon:
-                                icon: "finance"
-
-                            MDListItemHeadlineText:
-                                text: "View Stastics"
-
-                        MDListItem:
-                            #on_release: app.delete_changes_db()
-
-                            MDListItemLeadingIcon:
-                                icon: "delete-circle"
-
-                            MDListItemHeadlineText:
-                                text: "Reset Changes"
-
-                        MDListItem:
-                            #on_release: app.menu_items()
-
-                            MDListItemLeadingIcon:
-                                icon: "menu-open"
-
-                            MDListItemHeadlineText:
-                                text: "Edit Menu"
-
-                        MDListItem:
-
-                            MDListItemLeadingIcon:
-                                icon: "cancel"
-
-                            MDListItemHeadlineText:
-                                text: "Clear All Data"
-
-                        MDListItem:
-                            #on_release: app.remove_google_token("token2.json")
-
-                            MDListItemLeadingIcon:
-                                icon: "delete"
-
-                            MDListItemHeadlineText:
-                                text: "Delete Google Data"
-                ###backup
-                                # -------------------------------------------------
-                # BACKUP & RESTORE
-                # -------------------------------------------------
-
-                MDLabel:
-                    text: "BACKUP & RESTORE"
-                    font_size: "13sp"
-                    bold: True
-                    theme_text_color: "Secondary"
-                    size_hint_y: None
-                    height: dp(28)
-                    padding_x: dp(4)
-
-                MDCard:
-                    style: "outlined"
-                    radius: [16, 16, 16, 16]
-                    adaptive_height: True
-
-                    MDList:
-                        spacing: 0
-
-                        MDListItem:
-                            on_release: app.export_backup()
-
-                            MDListItemLeadingIcon:
-                                icon: "cloud-upload-outline"
-
-                            MDListItemHeadlineText:
-                                text: "Export Backup"
-
-                            MDListItemSupportingText:
-                                text: "Create a backup and open the share sheet"
-
-                        MDListItem:
-
-                            MDListItemLeadingIcon:
-                                icon: "key"
-
-                            MDListItemHeadlineText:
-                                text: "Include Rhino Login"
-
-                            MDListItemSupportingText:
-                                text: "Include saved login credentials in backups"
-
-                            MDSwitch:
-                                widget_style: "ios"
-                                active: app.get_backup_setting("backup_login_credentials")
-                                on_active: app.set_backup_setting("backup_login_credentials", self.active)
-
-                        MDListItem:
-
-                            MDListItemLeadingIcon:
-                                icon: "database-sync-outline"
-
-                            MDListItemHeadlineText:
-                                text: "Merge on Import"
-
-                            MDListItemSupportingText:
-                                text: "Off replaces existing data; on merges data"
-
-                            MDSwitch:
-                                widget_style: "ios"
-                                active: app.get_backup_setting("backup_merge_mode")
-                                on_active: app.set_backup_setting("backup_merge_mode", self.active)
-                        MDListItem:
-                            on_release: app.import_backup()
-
-                            MDListItemLeadingIcon:
-                                icon: "folder-open-outline"
-
-                            MDListItemHeadlineText:
-                                text: "Import Backup"
-                # -------------------------------------------------
-                # SCHEDULE & DISPLAY
-                # -------------------------------------------------
-
-                MDLabel:
-                    text: "SCHEDULE & DISPLAY"
-                    font_size: "13sp"
-                    bold: True
-                    theme_text_color: "Secondary"
-                    size_hint_y: None
-                    height: dp(28)
-                    padding_x: dp(4)
-
-                MDCard:
-                    style: "outlined"
-                    radius: [16, 16, 16, 16]
-                    adaptive_height: True
-
-                    MDList:
-                        spacing: 0
-
-                        MDListItem:
-
-                            MDListItemLeadingIcon:
-                                icon: "refresh"
-
-                            MDListItemHeadlineText:
-                                text: "Refresh Schedule on Load"
-
-                            MDSwitch:
-                                widget_style: "ios"
-                                id: refreshreload
-                                active: app.check_att("refreshreload")
-
-                        MDListItem:
-
-                            MDListItemLeadingIcon:
-                                icon: "close-circle-outline"
-
-                            MDListItemHeadlineText:
-                                text: "Show Canceled Shows"
-
-                            MDSwitch:
-                                widget_style: "ios"
-                                id: hide_canceled
-                                active: app.check_att("hide_canceled")
-                                on_active: app.updatetext("hide_canceled")
-
-                        MDListItem:
-
-                            MDListItemLeadingIcon:
-                                icon: "hours-24"
-
-                            MDListItemHeadlineText:
-                                text: "24 Hour Time"
-
-                            MDSwitch:
-                                widget_style: "ios"
-                                id: twenty
-                                active: app.check_att("twenty")
-                                on_active: app.updatetext("twenty")
-
-                        MDListItem:
-
-                            MDListItemLeadingIcon:
-                                icon: "ghost"
-
-                            MDListItemHeadlineText:
-                                text: "Hide Personal Data"
-
-                            MDSwitch:
-                                widget_style: "ios"
-                                id: hidden
-                        MDListItem:
-                            MDListItemHeadlineText:
-                                text: "Show Pay Amounts"
-
-                            MDSwitch:
-                                widget_style: "ios"
-                                id: show_pay_amounts
-                                active: app.get_app_setting("show_pay_amounts", "True") == "True"
-
-                                on_active: app.save_app_setting("show_pay_amounts", str(self.active))
-                            MDListItemLeadingIcon:
-                                icon: "cash"
-                                pos_hint: {"center_x": 0.5, "center_y": 0.5}
-
-                        
-
-                        MDListItem:
-
-                            MDListItemLeadingIcon:
-                                icon: "file-hidden"
-
-                            MDListItemHeadlineText:
-                                text: "Hide Hidden Shows"
-
-                            MDSwitch:
-                                widget_style: "ios"
-                                id: hide_shows
-
-                        MDListItem:
-
-                            MDListItemLeadingIcon:
-                                icon: "hammer-wrench"
-
-                            MDListItemHeadlineText:
-                                text: "Rhino Branding"
-
-                            MDSwitch:
-                                widget_style: "ios"
-                                id: branding
-
-                # -------------------------------------------------
-                # NOTIFICATIONS
-                # -------------------------------------------------
-
-                MDLabel:
-                    text: "NOTIFICATIONS"
-                    font_size: "13sp"
-                    bold: True
-                    theme_text_color: "Secondary"
-                    size_hint_y: None
-                    height: dp(28)
-                    padding_x: dp(4)
-
-                MDCard:
-                    style: "outlined"
-                    radius: [16, 16, 16, 16]
-                    adaptive_height: True
-
-                    MDList:
-                        spacing: 0
-
-                        MDListItem:
-                            on_release: app.makenots("1")
-
-                            MDListItemLeadingIcon:
-                                icon: "bell"
-
-                            MDListItemHeadlineText:
-                                text: "Notifications"
-
-                # -------------------------------------------------
-                # APP
-                # -------------------------------------------------
-
-                MDLabel:
-                    text: "APP"
-                    font_size: "13sp"
-                    bold: True
-                    theme_text_color: "Secondary"
-                    size_hint_y: None
-                    height: dp(28)
-                    padding_x: dp(4)
-
-                MDCard:
-                    style: "outlined"
-                    radius: [16, 16, 16, 16]
-                    adaptive_height: True
-
-                    MDList:
-                        spacing: 0
-
-                        MDListItem:
-                            on_press: app.do_onboarding(0)
-
-                            MDListItemLeadingIcon:
-                                icon: "human-greeting"
-
-                            MDListItemHeadlineText:
-                                text: "Show Welcome Message"
-
-                # -------------------------------------------------
-                # DEVELOPER
-                # -------------------------------------------------
-
-                MDLabel:
-                    text: "DEVELOPER"
-                    font_size: "13sp"
-                    bold: True
-                    theme_text_color: "Secondary"
-                    size_hint_y: None
-                    height: dp(28)
-                    padding_x: dp(4)
-
-                MDCard:
-                    style: "outlined"
-                    radius: [16, 16, 16, 16]
-                    adaptive_height: True
-
-                    MDList:
-                        spacing: 0
-
-                        MDListItem:
-
-                            MDListItemLeadingIcon:
-                                icon: "bug"
-
-                            MDListItemHeadlineText:
-                                text: "Demo Mode"
-
-                            MDSwitch:
-                                widget_style: "ios"
-                                id: usecache
-
-                        MDListItem:
-                            on_release: app.delete_demo()
-
-                            MDListItemLeadingIcon:
-                                icon: "bug"
-
-                            MDListItemHeadlineText:
-                                text: "Delete Demo Shows"
-
-    NavigationBar:
-        selected: "settings"
+                    height: dp(260)

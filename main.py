@@ -61,7 +61,15 @@ import logging
 
 
 
+from kivy.core.window import Window
+from kivy.utils import platform
 
+
+
+if platform == "macosx":
+    Window.size = (400, 550)
+    Window.minimum_width = 200
+    Window.minimum_height = 500
 
 
 
