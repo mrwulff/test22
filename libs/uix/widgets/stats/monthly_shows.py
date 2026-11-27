@@ -190,3 +190,6 @@ class MonthlyShowsChart(BaseChart):
                 color="#A0A3B8",
                 fontsize=11,
             )
+
+
+#lol
