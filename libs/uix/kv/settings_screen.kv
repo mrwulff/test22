@@ -85,6 +85,15 @@
                                 text: "Download New Paystubs"
 
                         MDListItem:
+                            on_release: app.stats()
+
+                            MDListItemLeadingIcon:
+                                icon: "finance"
+
+                            MDListItemHeadlineText:
+                                text: "View Stastics"
+
+                        MDListItem:
                             #on_release: app.delete_changes_db()
 
                             MDListItemLeadingIcon:

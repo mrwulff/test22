@@ -639,6 +639,10 @@ class Demo3App(MDApp):
         print(changes["modified"], "changes!!!")
 
         return parser
+    def stats(self):
+        logging.info("Loading Stats Page")
+        #self.root = Root()
+        self.root.push("stats")
     def dlpp(self):
         import os
         import glob
